@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // החליפו במייל של משתמש המנהל (אותו מייל כמו adminEmail ב-index.html)
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'ADMIN_EMAIL_HERE';
+    }
+
+    // רשימת המטפלים: כולם קוראים, רק המנהל כותב
+    match /therapists/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // פידבק: כל אחד יכול להוסיף (אנונימי) בפורמט תקין בלבד,
+    // הציבור רואה רק פידבק שלא הוסתר, ורק המנהל יכול להסתיר או למחוק
+    match /feedback/{id} {
+      allow read: if isAdmin() || resource.data.hidden == false;
+
+      allow create: if
+        request.resource.data.keys().hasOnly(['therapistId', 'text', 'rating', 'hidden', 'createdAt'])
+        && request.resource.data.therapistId is string
+        && exists(/databases/$(database)/documents/therapists/$(request.resource.data.therapistId))
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 3
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 0
+        && request.resource.data.rating <= 5
+        && request.resource.data.hidden == false
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if isAdmin();
+    }
+  }
+}

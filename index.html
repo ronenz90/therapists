@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>מאגר מטפלים מומלצים</title>
+<meta name="claude:search" content="A Hebrew right-to-left directory of recommended therapists with search and filters by profession, location, specialty and age group. Visitors can call or message therapists and leave anonymous dated feedback with optional star ratings. Includes a password-protected admin screen for editing the list and moderating feedback. Calm sage-green cards on a warm off-white background.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f4ef; --card:#fff; --ink:#1f2a2a; --muted:#5f6b6b; --line:#e3dfd5;
+  --brand:#2f6f6a; --brand-ink:#24524e; --brand-2:#e5efed; --age:#f3ebdf; --age-ink:#7a5a2c;
+  --accent:#c9822b; --danger:#b4443a; --ok:#2f7a4a;
+  --radius:14px; --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(31,42,42,.06);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Assistant,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55}
+a{color:var(--brand)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #9cc7c2;outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* header */
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.top-in{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand svg{width:34px;height:34px;flex:none}
+.brand b{display:block;font-size:1.05rem;line-height:1.2}
+.brand small{display:block;color:var(--muted);font-size:.82rem}
+.admin-link{color:var(--muted);text-decoration:none;font-size:.92rem;padding:6px 10px;border-radius:8px}
+.admin-link:hover{background:var(--bg)}
+
+/* layout */
+main{padding-bottom:60px}
+.banner{background:#fff8e8;border:1px solid #efdcb2;color:#6b5320;border-radius:10px;padding:8px 12px;margin-top:14px;font-size:.9rem}
+.hero{padding:26px 0 14px}
+.hero h1{margin:0 0 4px;font-size:1.85rem;line-height:1.2}
+.hero p{margin:0;color:var(--muted)}
+
+/* filters */
+.filters{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:grid;gap:12px;box-shadow:var(--shadow)}
+.search{position:relative;display:block}
+.search svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted);pointer-events:none}
+.search input[type=search]{padding-right:42px;font-size:1.05rem}
+.selects{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.field{display:grid;gap:4px}
+.field>span{font-size:.85rem;color:var(--muted);font-weight:600}
+input[type=text],input[type=search],input[type=password],input[type=tel],input[type=url],input[type=date],select,textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:44px}
+textarea{resize:vertical;min-height:96px}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px var(--brand-2)}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;min-height:36px}
+.chip:hover{border-color:#cfc9bb}
+.chip[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.linkbtn{background:none;border:none;color:var(--brand);cursor:pointer;padding:6px 4px;text-decoration:underline}
+
+/* results */
+.results-head{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px;gap:10px;flex-wrap:wrap}
+.results-head #count{font-weight:600}
+.results-head select{width:auto;min-height:38px;padding:6px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
+.card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card h3{margin:0;font-size:1.15rem;line-height:1.3}
+.prof{color:var(--brand);font-weight:600;font-size:.95rem}
+.meta{color:var(--muted);font-size:.92rem;display:flex;gap:4px 14px;flex-wrap:wrap}
+.meta span{display:inline-flex;align-items:center;gap:4px}
+.meta svg{width:15px;height:15px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{background:var(--brand-2);color:var(--brand-ink);border-radius:999px;padding:2px 10px;font-size:.84rem}
+.tag.age{background:var(--age);color:var(--age-ink)}
+.rating{white-space:nowrap;text-align:left;font-size:.85rem;color:var(--muted)}
+.stars{color:var(--accent);letter-spacing:1px}
+.actions{display:flex;gap:8px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;text-decoration:none;color:var(--ink);min-height:40px;font-weight:600}
+.btn svg{width:17px;height:17px}
+.btn:hover{background:#faf9f6}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#285f5b}
+.btn.wa{color:#1f7a45}
+.btn.danger{color:var(--danger)}
+.btn.small{min-height:34px;padding:5px 10px;font-size:.9rem}
+.btn[disabled]{opacity:.55;cursor:default}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:var(--radius);padding:30px;text-align:center;color:var(--muted)}
+.loading{padding:60px;text-align:center;color:var(--muted)}
+
+/* dialog */
+dialog{border:none;border-radius:18px;padding:0;max-width:640px;width:calc(100% - 20px);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.25);color:var(--ink)}
+#cdlg{max-width:420px}
+dialog::backdrop{background:rgba(20,30,30,.45)}
+.dlg-head{position:sticky;top:0;background:#fff;padding:16px 20px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:flex-start;z-index:2}
+.dlg-head h2{margin:0;font-size:1.35rem;line-height:1.25}
+.x{background:none;border:none;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--muted);padding:2px 8px;border-radius:8px}
+.x:hover{background:var(--bg)}
+.dlg-body{padding:16px 20px 22px;display:grid;gap:14px}
+.info{display:grid;gap:6px}
+.info .notes{background:var(--bg);border-radius:10px;padding:10px 12px;white-space:pre-wrap}
+.section-title{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 0;font-size:1.1rem}
+.fb{border-top:1px solid var(--line);padding:10px 0}
+.fb:first-child{border-top:none}
+.fb-head{display:flex;gap:10px;align-items:center;font-size:.88rem;color:var(--muted)}
+.fb p{margin:4px 0 0;white-space:pre-wrap;word-break:break-word}
+.fb-form{background:var(--bg);border-radius:12px;padding:14px;display:grid;gap:10px}
+.fb-form h3{margin:0;font-size:1rem}
+.hint{font-size:.85rem;color:var(--muted);margin:0}
+.star-input{display:flex;align-items:center;gap:2px}
+.star-input button{font-size:1.7rem;line-height:1;background:none;border:none;color:#cfc8b8;cursor:pointer;padding:2px}
+.star-input button.on{color:var(--accent)}
+.star-input .clear{font-size:.85rem;color:var(--muted);margin-inline-start:8px}
+.counter{font-size:.8rem;color:var(--muted);text-align:left}
+
+/* admin */
+.admin-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:24px 0 10px}
+.admin-head h1{margin:0;font-size:1.6rem}
+.admin-head>div{display:flex;gap:8px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tab{background:none;border:none;padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;font-weight:600;color:var(--muted);white-space:nowrap}
+.tab[aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand)}
+.toolbar{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.toolbar input,.toolbar select{flex:1;min-width:180px}
+.alist{display:grid;gap:8px}
+.arow{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.arow .who{min-width:0;flex:1}
+.arow .who b{display:block}
+.arow .who small{color:var(--muted)}
+.arow .btns{display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:.78rem;border-radius:999px;padding:1px 8px;background:#eee;color:#555;margin-inline-start:6px}
+.badge.hidden{background:#f6e2df;color:var(--danger)}
+.badge.warn{background:#fff1d6;color:#7a5a12}
+.fb-admin p{margin:6px 0 0;white-space:pre-wrap;word-break:break-word}
+.login{max-width:380px;margin:50px auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);display:grid;gap:12px}
+.login h1{margin:0;font-size:1.4rem}
+.err{color:var(--danger);margin:0;min-height:1.2em;font-size:.92rem}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid .full{grid-column:1/-1}
+.checks{display:flex;gap:14px;flex-wrap:wrap;padding:6px 0}
+.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.checks input{width:18px;height:18px}
+.form-actions{display:flex;gap:8px;justify-content:flex-start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:8px;margin-bottom:12px}
+.panel h3{margin:0}
+footer{color:var(--muted);font-size:.85rem;text-align:center;padding:30px 0 10px}
+
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(30px);background:#1f2a2a;color:#fff;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:600px){
+  .hero h1{font-size:1.5rem}
+  .grid{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .filters{padding:12px;gap:10px}
+  .selects{grid-template-columns:1fr 1fr;gap:8px}
+  .selects .field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .selects .field:last-child{grid-column:1/-1}
+  .chip{padding:5px 12px;min-height:34px}
+  .hero{padding:18px 0 10px}
+  .dlg-body{padding:14px 16px 20px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a href="#" class="brand" aria-label="דף הבית">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#e5efed"/><path d="M13 27c0-8 5-14 15-15-1 9-6 15-14 15h-1zm0 0c2-4 5-7 9-9" fill="none" stroke="#2f6f6a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b id="site-title">מאגר מטפלים מומלצים</b><small id="site-sub">ועדת בריאות הנפש</small></span>
+    </a>
+    <a href="#admin" class="admin-link">ניהול</a>
+  </div>
+</header>
+<main id="app" class="wrap"><div class="loading">טוען…</div></main>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<dialog id="cdlg" aria-labelledby="cdlg-msg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   הגדרות – זה החלק היחיד שצריך לערוך
+   ===================================================================== */
+const CONFIG = {
+  siteTitle: "מאגר מטפלים מומלצים",
+  siteSubtitle: "ועדת בריאות הנפש",
+
+  // מסד נתונים משותף (Firebase). כל עוד זה null האתר במצב הדגמה:
+  // הנתונים נשמרים רק בדפדפן של כל מבקר. הוראות חיבור ב-README.md
+  firebase: null,
+  // firebase: {
+  //   apiKey: "...",
+  //   authDomain: "...firebaseapp.com",
+  //   projectId: "...",
+  //   appId: "..."
+  // },
+
+  // כתובת המייל של משתמש המנהל שנוצר ב-Firebase Authentication
+  adminEmail: "",
+
+  // סיסמת מנהל למצב הדגמה בלבד (ללא Firebase)
+  demoAdminPassword: "1234",
+};
+
+/* =====================================================================
+   רשימה התחלתית (נטענת פעם אחת דרך מסך הניהול)
+   ===================================================================== */
+const SEED = [
+  {name:"עידית אשר", title:"פסיכולוגית חינוכית מומחית", profession:"פסיכולוגיה חינוכית", phone:"050-497-0899", location:"אריאל", org:"שפ\"ח שומרון", ages:["ילדים"], tags:["הדרכת הורים"], notes:"טיפול בילדים והדרכות הורים. קליניקה באריאל.", recommendedAt:"2026-10-06"},
+  {name:"יעלה גל", title:"פסיכולוגית חינוכית מומחית", profession:"פסיכולוגיה חינוכית", phone:"054-261-6003", location:"לשם", org:"שפ\"ח אריאל", ages:["ילדים","נוער"], tags:["קשיים חברתיים","חרדות","ויסות רגשי","CBT","פגיעות מיניות"], notes:"בעלת הכשרה וניסיון ב-CBT ובטיפול בפגיעות מיניות. קליניקה בלשם.", recommendedAt:"2026-10-06"},
+  {name:"חפצי", title:"מטפלת בטראומה", profession:"טיפול רגשי", phone:"054-234-4854", tags:["טראומה"], recommendedAt:"2026-10-06"},
+  {name:"מישאל", title:"שפ\"ח שומרון", profession:"צוות שפ\"ח", phone:"052-482-4572", location:"שומרון", org:"שפ\"ח שומרון", recommendedAt:"2026-10-06"},
+  {name:"צחי גלצר", profession:"לא צוין", phone:"053-682-3221", recommendedAt:"2026-10-06"},
+  {name:"יונתן", title:"שפ\"ח שומרון", profession:"צוות שפ\"ח", phone:"054-493-8873", location:"שומרון", org:"שפ\"ח שומרון", recommendedAt:"2026-10-06"},
+  {name:"אליאב", title:"עובד סוציאלי – נוער", profession:"עבודה סוציאלית", phone:"052-790-6360", ages:["נוער"], recommendedAt:"2026-10-06"},
+  {name:"הילה מרדכי", title:"פסיכולוגית", profession:"פסיכולוגיה", phone:"050-786-3471", recommendedAt:"2026-10-06"},
+  {name:"יעל זיוון", title:"מטפלת EMDR", profession:"טיפול רגשי", phone:"054-397-9882", tags:["EMDR"], recommendedAt:"2026-10-06"},
+  {name:"שירה ספט", title:"מטפלת", profession:"טיפול רגשי", phone:"052-802-0815", location:"אורנית", recommendedAt:"2026-10-06"},
+  {name:"ציפי ריין", title:"מטפלת", profession:"טיפול רגשי", phone:"052-561-9884", recommendedAt:"2026-10-06"},
+  {name:"שלומציון אריאל", title:"עובדת סוציאלית קלינית", profession:"עבודה סוציאלית", phone:"054-804-0384", notes:"מומלצת בחום.", recommendedAt:"2026-10-06"},
+  {name:"יסמין נאמן", profession:"לא צוין", phone:"052-566-5092", recommendedAt:"2026-10-06"},
+  {name:"דוד", title:"פסיכולוג חינוכי", profession:"פסיכולוגיה חינוכית", phone:"052-330-9778", location:"קדומים", recommendedAt:"2026-10-06"},
+  {name:"אביטל רנד", title:"פסיכולוגית קלינית מדריכה", profession:"פסיכולוגיה קלינית", phone:"050-297-0947", location:"אריאל", recommendedAt:"2026-10-07"},
+  {name:"קרני מוסט", title:"פסיכולוגית, שפ\"ח", profession:"פסיכולוגיה", phone:"054-808-6086", org:"שפ\"ח", recommendedAt:"2026-10-07"},
+  {name:"ליאת", title:"שפ\"ח שומרון", profession:"צוות שפ\"ח", phone:"052-592-6868", location:"שומרון", org:"שפ\"ח שומרון", recommendedAt:"2026-10-07"},
+  {name:"שיר ניר", title:"עובד סוציאלי", profession:"עבודה סוציאלית", phone:"052-474-1797", tags:["קשיים חברתיים-רגשיים"], notes:"עוסק בעניינים חברתיים-רגשיים.", recommendedAt:"2026-11-02"},
+  {name:"שלומית ליוש", title:"פסיכולוגית שיקומית", profession:"פסיכולוגיה שיקומית", phone:"052-373-0970", location:"אריאל", notes:"מקבלת באריאל.", recommendedAt:"2026-11-02"},
+  {name:"אוולין", title:"מטפלת", profession:"טיפול רגשי", phone:"050-408-4523", notes:"מטפלת נעימה, רכה ומקצועית מאוד.", recommendedAt:"2026-11-02"},
+  {name:"אריה יעקובוביץ", title:"עובד סוציאלי קליני", profession:"עבודה סוציאלית", phone:"052-597-7533", org:"מנופים", ages:["נוער"], recommendedAt:"2026-11-02"},
+  {name:"הודיה אקדם", title:"מרפאה בעיסוק", profession:"ריפוי בעיסוק", phone:"", location:"יקיר", notes:"מספר הטלפון חסר – יש להשלים.", recommendedAt:"2026-11-24"},
+  {name:"אור אוחנה", title:"קלינאית תקשורת", profession:"קלינאות תקשורת", phone:"", location:"יקיר", notes:"מספר הטלפון חסר – יש להשלים.", recommendedAt:"2026-11-24"},
+  {name:"ענת ניב", title:"מטפלת ומדריכת EMDR", profession:"טיפול רגשי", phone:"054-782-2444", location:"תל אביב", tags:["EMDR"], recommendedAt:"2026-12-01"},
+  {name:"ציפי פארן", profession:"לא צוין", phone:"058-488-9920", notes:"בעלת ניסיון בתחום; הומלצה בעבר לפניות דומות. לא ידוע אם יש מקום פנוי.", recommendedAt:"2026-12-02"},
+  {name:"אסנת ורטמן", profession:"לא צוין", phone:"052-771-0336", location:"פדואל", recommendedAt:"2026-12-02"},
+  {name:"אילנה סטרובינסקי", title:"שפ\"ח שומרון", profession:"צוות שפ\"ח", phone:"052-844-9518", location:"שומרון", org:"שפ\"ח שומרון", recommendedAt:"2026-12-08"},
+  {name:"אסף מורד", profession:"לא צוין", phone:"058-440-4442", recommendedAt:"2026-12-08"},
+  {name:"זהבית", title:"מטפלת", profession:"טיפול רגשי", phone:"053-762-2148", recommendedAt:"2026-12-08"},
+  {name:"חגית", title:"מטפלת, שפ\"ח שומרון", profession:"צוות שפ\"ח", phone:"053-770-1185", location:"שומרון", org:"שפ\"ח שומרון", recommendedAt:"2026-12-08"},
+  {name:"חמדת אמבר", title:"שפ\"ח שומרון", profession:"צוות שפ\"ח", phone:"054-815-5996", location:"שומרון", org:"שפ\"ח שומרון", recommendedAt:"2026-12-08"},
+  {name:"גולן", title:"שפ\"ח שומרון", profession:"צוות שפ\"ח", phone:"054-664-6750", location:"שומרון", org:"שפ\"ח שומרון", recommendedAt:"2026-12-08"},
+  {name:"מרכז מפגש בשילה", title:"מרכז טיפולי", profession:"מרכז טיפולי", phone:"", location:"שילה", website:"https://mifgash-shilo.org.il/", recommendedAt:"2026-12-08"},
+];
+
+/* =====================================================================
+   כלים
+   ===================================================================== */
+const AGES = ["ילדים","נוער","מבוגרים"];
+const FIELDS = ["name","title","profession","phone","location","org","ages","tags","notes","website","recommendedAt"];
+const FEEDBACK_COOLDOWN_H = 12;
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g,"").slice(0,20) : Date.now().toString(36)+Math.random().toString(36).slice(2,10));
+const norm = s => String(s||"").toLowerCase().replace(/["'״׳`]/g,"").replace(/\s+/g," ").trim();
+const uniq = a => [...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,"he"));
+const fmtDate = d => { if(!d) return ""; const x = d instanceof Date ? d : new Date(d); return isNaN(x) ? "" : new Intl.DateTimeFormat("he-IL",{day:"numeric",month:"numeric",year:"numeric"}).format(x); };
+const digits = p => String(p||"").replace(/\D/g,"");
+const telLink = p => digits(p) ? "tel:"+digits(p) : "";
+const waLink = p => { let d = digits(p); if(!d) return ""; if(d.startsWith("0")) d = "972"+d.slice(1); return "https://wa.me/"+d; };
+const safeUrl = u => /^https?:\/\//i.test(String(u||"").trim()) ? String(u).trim() : "";
+const splitList = s => String(s||"").split(/[,،;\n]/).map(x=>x.trim()).filter(Boolean);
+function normT(t){
+  const o = {id:t.id};
+  for(const k of FIELDS) o[k] = Array.isArray(t[k]) ? t[k].map(String) : (k==="ages"||k==="tags" ? [] : String(t[k] ?? ""));
+  return o;
+}
+
+const memStore = {};
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v==null ? (k in memStore ? memStore[k] : d) : JSON.parse(v); }catch{ return k in memStore ? memStore[k] : d; } },
+  set(k, v){ memStore[k] = v; try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} },
+};
+
+const ICON = {
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  org:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg>',
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+  wa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-4.6A9 9 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1a4 4 0 0 1-2-2l1-1-1-2z"/></svg>',
+  web:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+};
+const stars = (avg) => { const r = Math.round(avg); return `<span class="stars" aria-label="דירוג ${avg.toFixed(1)} מתוך 5">${"★".repeat(r)}${"☆".repeat(5-r)}</span>`; };
+
+function ask(msg, okLabel="אישור"){
+  const c = $("#cdlg");
+  c.innerHTML = `<div class="dlg-body"><p id="cdlg-msg" style="margin:0;font-size:1.05rem">${esc(msg)}</p>
+    <div class="form-actions"><button class="btn primary" type="button" data-ok>${esc(okLabel)}</button><button class="btn" type="button" data-no>ביטול</button></div></div>`;
+  return new Promise(res => {
+    const done = v => { c.close(); res(v); };
+    $("[data-ok]", c).addEventListener("click", () => done(true));
+    $("[data-no]", c).addEventListener("click", () => done(false));
+    c.addEventListener("cancel", () => res(false), {once:true});
+    c.showModal(); $("[data-no]", c).focus();
+  });
+}
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 2800); }
+
+/* =====================================================================
+   אחסון – מצב הדגמה (דפדפן מקומי)
+   ===================================================================== */
+class LocalStore {
+  constructor(){ this.kT = "tdir_therapists_v1"; this.kF = "tdir_feedback_v1"; this.admin = false; }
+  get mode(){ return "demo"; }
+  async init(){
+    if(!LS.get(this.kT)) LS.set(this.kT, SEED.map(s => ({...normT(s), id:uid()})));
+    if(!LS.get(this.kF)) LS.set(this.kF, []);
+    try{ this.admin = sessionStorage.getItem("tdir_admin")==="1"; }catch{}
+  }
+  isAdmin(){ return this.admin; }
+  async login(pw){ if(pw !== CONFIG.demoAdminPassword) throw new Error("סיסמה שגויה"); this.admin = true; try{ sessionStorage.setItem("tdir_admin","1"); }catch{} }
+  async logout(){ this.admin = false; try{ sessionStorage.removeItem("tdir_admin"); }catch{} }
+  async therapists(){ return LS.get(this.kT, []).map(t => ({...normT(t), id:t.id})); }
+  async saveTherapist(t){
+    const list = LS.get(this.kT, []); const data = normT(t);
+    if(t.id){ const i = list.findIndex(x=>x.id===t.id); if(i>=0) list[i] = {...data, id:t.id}; else list.push({...data, id:t.id}); }
+    else list.push({...data, id:uid()});
+    LS.set(this.kT, list);
+  }
+  async deleteTherapist(id){
+    LS.set(this.kT, LS.get(this.kT, []).filter(t=>t.id!==id));
+    LS.set(this.kF, LS.get(this.kF, []).filter(f=>f.therapistId!==id));
+  }
+  async replaceTherapists(list){ LS.set(this.kT, list.map(t => ({...normT(t), id:t.id || uid()}))); }
+  async feedback({all=false}={}){
+    const list = LS.get(this.kF, []);
+    return (all ? list : list.filter(f=>!f.hidden)).map(f => ({...f, createdAt:new Date(f.createdAt)}));
+  }
+  async addFeedback({therapistId, text, rating}){
+    const list = LS.get(this.kF, []);
+    list.push({id:uid(), therapistId, text, rating, hidden:false, createdAt:new Date().toISOString()});
+    LS.set(this.kF, list);
+  }
+  async setFeedbackHidden(id, hidden){ const list = LS.get(this.kF, []); const f = list.find(x=>x.id===id); if(f) f.hidden = hidden; LS.set(this.kF, list); }
+  async deleteFeedback(id){ LS.set(this.kF, LS.get(this.kF, []).filter(f=>f.id!==id)); }
+}
+
+/* =====================================================================
+   אחסון – Firebase (מסד נתונים משותף)
+   ===================================================================== */
+class FirebaseStore {
+  get mode(){ return "firebase"; }
+  async init(){
+    const V = "10.12.2", base = `https://www.gstatic.com/firebasejs/${V}/`;
+    const [appM, fsM, authM] = await Promise.all([import(base+"firebase-app.js"), import(base+"firebase-firestore.js"), import(base+"firebase-auth.js")]);
+    this.fs = fsM; this.au = authM;
+    const app = appM.initializeApp(CONFIG.firebase);
+    this.db = fsM.getFirestore(app);
+    this.auth = authM.getAuth(app);
+    await new Promise(res => { const un = authM.onAuthStateChanged(this.auth, u => { this.user = u; res(); }); this._un = un; });
+    authM.onAuthStateChanged(this.auth, u => { this.user = u; });
+  }
+  isAdmin(){ return !!(this.user && CONFIG.adminEmail && (this.user.email||"").toLowerCase() === CONFIG.adminEmail.toLowerCase()); }
+  async login(pw){
+    if(!CONFIG.adminEmail) throw new Error("לא הוגדר adminEmail בקובץ");
+    try{ await this.au.signInWithEmailAndPassword(this.auth, CONFIG.adminEmail, pw); }
+    catch(e){ throw new Error("סיסמה שגויה"); }
+    this.user = this.auth.currentUser;
+    if(!this.isAdmin()) throw new Error("המשתמש אינו מנהל");
+  }
+  async logout(){ await this.au.signOut(this.auth); this.user = null; }
+  col(n){ return this.fs.collection(this.db, n); }
+  async therapists(){ const s = await this.fs.getDocs(this.col("therapists")); return s.docs.map(d => ({...normT(d.data()), id:d.id})); }
+  async saveTherapist(t){
+    const data = normT(t); delete data.id;
+    if(t.id) await this.fs.setDoc(this.fs.doc(this.db,"therapists",t.id), data);
+    else await this.fs.addDoc(this.col("therapists"), data);
+  }
+  async deleteTherapist(id){
+    const {query, where, getDocs, writeBatch, doc} = this.fs;
+    const fb = await getDocs(query(this.col("feedback"), where("therapistId","==",id)));
+    const b = writeBatch(this.db);
+    fb.docs.forEach(d => b.delete(d.ref));
+    b.delete(doc(this.db,"therapists",id));
+    await b.commit();
+  }
+  async replaceTherapists(list){
+    const {getDocs, writeBatch, doc} = this.fs;
+    const old = await getDocs(this.col("therapists"));
+    const ops = [...old.docs.map(d => b => b.delete(d.ref)),
+                 ...list.map(t => b => { const data = normT(t); delete data.id; b.set(doc(this.db,"therapists", t.id || uid()), data); })];
+    for(let i=0;i<ops.length;i+=400){ const b = writeBatch(this.db); ops.slice(i,i+400).forEach(op=>op(b)); await b.commit(); }
+  }
+  async feedback({all=false}={}){
+    const {getDocs, query, where} = this.fs;
+    const s = await getDocs(all ? this.col("feedback") : query(this.col("feedback"), where("hidden","==",false)));
+    return s.docs.map(d => { const x = d.data(); return {...x, id:d.id, createdAt: x.createdAt?.toDate ? x.createdAt.toDate() : new Date()}; });
+  }
+  async addFeedback({therapistId, text, rating}){
+    await this.fs.addDoc(this.col("feedback"), {therapistId, text, rating, hidden:false, createdAt:this.fs.serverTimestamp()});
+  }
+  async setFeedbackHidden(id, hidden){ await this.fs.updateDoc(this.fs.doc(this.db,"feedback",id), {hidden}); }
+  async deleteFeedback(id){ await this.fs.deleteDoc(this.fs.doc(this.db,"feedback",id)); }
+}
+
+/* =====================================================================
+   אפליקציה
+   ===================================================================== */
+const app = $("#app"), dlg = $("#dlg");
+let store;
+const state = {
+  therapists:[], feedback:[],
+  f:{q:"", profession:"", location:"", tag:"", age:""}, sort:"name",
+  adminTab:"therapists", adminQ:"", fbFilter:"all",
+};
+
+async function boot(){
+  document.title = CONFIG.siteTitle;
+  $("#site-title").textContent = CONFIG.siteTitle;
+  $("#site-sub").textContent = CONFIG.siteSubtitle;
+  dlg.addEventListener("click", e => { if(e.target === dlg) dlg.close(); });
+  try{
+    store = CONFIG.firebase ? new FirebaseStore() : new LocalStore();
+    await store.init();
+    await reload();
+  }catch(e){
+    console.error(e);
+    app.innerHTML = `<div class="empty" style="margin-top:30px">לא הצלחנו לטעון את הנתונים. נסו לרענן את הדף.<br><small>${esc(e.message)}</small></div>`;
+    return;
+  }
+  window.addEventListener("hashchange", route);
+  route();
+}
+async function reload(){
+  const [t, f] = await Promise.all([store.therapists(), store.feedback({all:store.isAdmin()})]);
+  state.therapists = t; state.feedback = f;
+}
+async function reloadFeedback(){ state.feedback = await store.feedback({all:store.isAdmin()}); }
+function route(){ if(dlg.open) dlg.close(); window.scrollTo(0,0); location.hash.startsWith("#admin") ? renderAdmin() : renderPublic(); }
+const demoBanner = () => store.mode==="demo" ? `<div class="banner">מצב הדגמה: השינויים והפידבקים נשמרים רק בדפדפן הזה. לחיבור מסד נתונים משותף ראו את קובץ README.</div>` : "";
+
+function statsFor(id){
+  const list = state.feedback.filter(f => f.therapistId===id && !f.hidden).sort((a,b)=>b.createdAt-a.createdAt);
+  const rated = list.filter(f => f.rating > 0);
+  return {list, count:list.length, rated:rated.length, avg: rated.length ? rated.reduce((s,f)=>s+f.rating,0)/rated.length : 0};
+}
+
+/* ---------- ציבורי ---------- */
+function renderPublic(){
+  const T = state.therapists;
+  const opts = {
+    profession: uniq(T.map(t=>t.profession)),
+    location: uniq(T.map(t=>t.location)),
+    tag: uniq(T.flatMap(t=>t.tags)),
+  };
+  for(const k of ["profession","location","tag"]) if(state.f[k] && !opts[k].includes(state.f[k])) state.f[k] = "";
+  const sel = (key, label, all) => `<label class="field"><span>${label}</span><select data-f="${key}"><option value="">${all}</option>${opts[key].map(o=>`<option ${state.f[key]===o?"selected":""}>${esc(o)}</option>`).join("")}</select></label>`;
+  app.innerHTML = `
+    ${demoBanner()}
+    <section class="hero">
+      <h1>מצאו מטפל/ת מומלצ/ת</h1>
+      <p>המלצות שנאספו מהקהילה. אפשר לחפש לפי מקצוע, מיקום, תחום או גיל, ולשתף חוויה באופן אנונימי.</p>
+    </section>
+    <section class="filters" aria-label="חיפוש וסינון">
+      <label class="search"><span class="sr">חיפוש חופשי</span>${ICON.search}<input id="q" type="search" placeholder="חיפוש חופשי: שם, תחום, יישוב…" value="${esc(state.f.q)}" autocomplete="off"></label>
+      <div class="selects">
+        ${sel("profession","מקצוע","כל המקצועות")}
+        ${sel("location","מיקום","כל המיקומים")}
+        ${sel("tag","תחום התמחות","כל התחומים")}
+      </div>
+      <div class="row-between">
+        <div class="chips" role="group" aria-label="קבוצת גיל">
+          ${["",...AGES].map(a=>`<button type="button" class="chip" data-age="${a}" aria-pressed="${state.f.age===a}">${a||"כל הגילאים"}</button>`).join("")}
+        </div>
+        <button type="button" class="linkbtn" id="clear">ניקוי הסינון</button>
+      </div>
+    </section>
+    <div class="results-head">
+      <span id="count" aria-live="polite"></span>
+      <label>מיון:
+        <select id="sort">
+          <option value="name">לפי שם</option>
+          <option value="rating">לפי דירוג</option>
+          <option value="feedback">לפי מספר פידבקים</option>
+          <option value="recent">המלצות אחרונות</option>
+        </select>
+      </label>
+    </div>
+    <div id="results" class="grid"></div>
+    <footer>המידע מבוסס על המלצות של חברי הקהילה ואינו מהווה המלצה מקצועית.</footer>`;
+  $("#sort").value = state.sort;
+  $("#q").addEventListener("input", e => { state.f.q = e.target.value; renderResults(); });
+  $$("select[data-f]").forEach(s => s.addEventListener("change", e => { state.f[s.dataset.f] = e.target.value; renderResults(); }));
+  $$(".chip[data-age]").forEach(b => b.addEventListener("click", () => {
+    state.f.age = b.dataset.age; $$(".chip[data-age]").forEach(x => x.setAttribute("aria-pressed", x===b)); renderResults();
+  }));
+  $("#clear").addEventListener("click", () => { state.f = {q:"",profession:"",location:"",tag:"",age:""}; renderPublic(); });
+  $("#sort").addEventListener("change", e => { state.sort = e.target.value; renderResults(); });
+  $("#results").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if(b) openDetails(b.dataset.open); });
+  renderResults();
+}
+
+function matches(t, f){
+  if(f.profession && t.profession!==f.profession) return false;
+  if(f.location && t.location!==f.location) return false;
+  if(f.tag && !t.tags.includes(f.tag)) return false;
+  if(f.age && !t.ages.includes(f.age)) return false;
+  if(f.q.trim()){
+    const hay = norm([t.name,t.title,t.profession,t.location,t.org,t.notes,...t.tags,...t.ages].join(" "));
+    if(!norm(f.q).split(" ").every(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+
+function renderResults(){
+  const box = $("#results"); if(!box) return;
+  let list = state.therapists.filter(t => matches(t, state.f)).map(t => ({t, s:statsFor(t.id)}));
+  const byName = (a,b) => a.t.name.localeCompare(b.t.name,"he");
+  const sorters = {
+    name: byName,
+    rating: (a,b) => (b.s.avg-a.s.avg) || (b.s.rated-a.s.rated) || byName(a,b),
+    feedback: (a,b) => (b.s.count-a.s.count) || byName(a,b),
+    recent: (a,b) => (b.t.recommendedAt||"").localeCompare(a.t.recommendedAt||"") || byName(a,b),
+  };
+  list.sort(sorters[state.sort]);
+  $("#count").textContent = list.length===1 ? "נמצא מטפל אחד" : `נמצאו ${list.length} מטפלים`;
+  box.innerHTML = list.length ? list.map(({t,s}) => card(t,s)).join("")
+    : `<div class="empty" style="grid-column:1/-1">לא נמצאו מטפלים שמתאימים לחיפוש. נסו להסיר חלק מהסינונים.</div>`;
+}
+
+function tagsHtml(t){
+  const items = [...t.ages.map(a=>`<span class="tag age">${esc(a)}</span>`), ...t.tags.map(x=>`<span class="tag">${esc(x)}</span>`)];
+  return items.length ? `<div class="tags">${items.join("")}</div>` : "";
+}
+function contactBtns(t){
+  let h = "";
+  if(digits(t.phone)) h += `<a class="btn primary" href="${telLink(t.phone)}">${ICON.phone} התקשרות</a><a class="btn wa" href="${waLink(t.phone)}" target="_blank" rel="noopener">${ICON.wa} וואטסאפ</a>`;
+  if(safeUrl(t.website)) h += `<a class="btn" href="${esc(safeUrl(t.website))}" target="_blank" rel="noopener">${ICON.web} לאתר</a>`;
+  return h;
+}
+function card(t, s){
+  const sub = t.title || (t.profession!=="לא צוין" ? t.profession : "");
+  return `<article class="card">
+    <div class="card-top">
+      <div><h3>${esc(t.name)}</h3>${sub?`<div class="prof">${esc(sub)}</div>`:""}</div>
+      ${s.rated ? `<div class="rating">${stars(s.avg)}<br>${s.avg.toFixed(1)} · ${s.rated} דירוגים</div>` : ""}
+    </div>
+    ${(t.location||t.org) ? `<div class="meta">${t.location?`<span>${ICON.pin}${esc(t.location)}</span>`:""}${t.org && t.org!==t.title?`<span>${ICON.org}${esc(t.org)}</span>`:""}</div>` : ""}
+    ${tagsHtml(t)}
+    <div class="actions">
+      ${contactBtns(t)}
+      <button type="button" class="btn" data-open="${esc(t.id)}">פרטים ופידבק${s.count?` (${s.count})`:""}</button>
+    </div>
+  </article>`;
+}
+
+/* ---------- חלון פרטים + פידבק ---------- */
+function openDetails(id){ renderDetails(id); if(!dlg.open) dlg.showModal(); }
+function renderDetails(id){
+  const t = state.therapists.find(x=>x.id===id); if(!t) return;
+  const s = statsFor(id);
+  const sub = t.title || (t.profession!=="לא צוין" ? t.profession : "");
+  dlg.innerHTML = `
+    <div class="dlg-head">
+      <div><h2 id="dlg-title">${esc(t.name)}</h2>${sub?`<div class="prof">${esc(sub)}</div>`:""}</div>
+      <button class="x" type="button" aria-label="סגירה" data-close>×</button>
+    </div>
+    <div class="dlg-body">
+      <div class="info">
+        <div class="meta">
+          ${t.profession && t.profession!=="לא צוין" && t.profession!==sub ? `<span>${esc(t.profession)}</span>`:""}
+          ${t.location?`<span>${ICON.pin}${esc(t.location)}</span>`:""}
+          ${t.org?`<span>${ICON.org}${esc(t.org)}</span>`:""}
+          ${digits(t.phone)?`<span>${ICON.phone}<a href="${telLink(t.phone)}" dir="ltr">${esc(t.phone)}</a></span>`:""}
+        </div>
+        ${tagsHtml(t)}
+        ${t.notes?`<div class="notes">${esc(t.notes)}</div>`:""}
+        ${t.recommendedAt?`<p class="hint">הומלץ/ה בקבוצה ב-${fmtDate(t.recommendedAt)}</p>`:""}
+        <div class="actions" style="padding-top:2px">${contactBtns(t)}</div>
+      </div>
+
+      <h3 class="section-title"><span>פידבק מהקהילה</span>${s.rated?`<small>${stars(s.avg)} ${s.avg.toFixed(1)}</small>`:""}</h3>
+      <div>
+        ${s.list.length ? s.list.map(f => `
+          <div class="fb">
+            <div class="fb-head">${f.rating?stars(f.rating):""}<time datetime="${f.createdAt.toISOString()}">${fmtDate(f.createdAt)}</time></div>
+            <p>${esc(f.text)}</p>
+          </div>`).join("") : `<p class="hint">עדיין אין פידבק. אפשר להיות הראשונים לשתף.</p>`}
+      </div>
+
+      <form class="fb-form" id="fbform">
+        <h3>השארת פידבק אנונימי</h3>
+        <div class="star-input" role="radiogroup" aria-label="דירוג (לא חובה)">
+          ${[1,2,3,4,5].map(n=>`<button type="button" data-star="${n}" aria-label="${n} כוכבים">★</button>`).join("")}
+          <button type="button" class="linkbtn clear" data-star="0">ללא דירוג</button>
+        </div>
+        <label class="field"><span>איך הייתה החוויה?</span>
+          <textarea name="text" maxlength="1000" required minlength="3" placeholder="למשל: זמינות, יחס, התאמה לגיל, מה עזר…"></textarea>
+        </label>
+        <div class="counter"><span id="cnt">0</span>/1000</div>
+        <p class="hint">הפידבק אנונימי ויוצג כאן עם תאריך. נא לשמור על שפה מכבדת ולא לכלול פרטים מזהים (שמות, פרטים רפואיים).</p>
+        <div><button class="btn primary" type="submit">שליחת פידבק</button></div>
+      </form>
+    </div>`;
+  $("[data-close]", dlg).addEventListener("click", () => dlg.close());
+  const form = $("#fbform", dlg);
+  let rating = 0;
+  const paint = () => $$("[data-star]", form).forEach(b => { const n = +b.dataset.star; if(n) b.classList.toggle("on", n<=rating); b.setAttribute("aria-checked", n===rating); });
+  $$("[data-star]", form).forEach(b => b.addEventListener("click", () => { rating = +b.dataset.star; paint(); }));
+  form.text.addEventListener("input", () => $("#cnt", form).textContent = form.text.value.length);
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const text = form.text.value.trim();
+    if(text.length < 3){ toast("נא לכתוב לפחות כמה מילים"); return; }
+    const key = "tdir_fb_"+id, last = LS.get(key, 0);
+    if(Date.now()-last < FEEDBACK_COOLDOWN_H*3600e3){ toast("כבר השארת פידבק על מטפל/ת זה/ו לאחרונה. תודה!"); return; }
+    const btn = $("button[type=submit]", form); btn.disabled = true; btn.textContent = "שולח…";
+    try{
+      await store.addFeedback({therapistId:id, text, rating});
+      LS.set(key, Date.now());
+      await reloadFeedback();
+      renderDetails(id); renderResults();
+      toast("תודה! הפידבק נוסף");
+    }catch(err){ console.error(err); toast("השליחה נכשלה. נסו שוב."); btn.disabled = false; btn.textContent = "שליחת פידבק"; }
+  });
+}
+
+/* ---------- ניהול ---------- */
+function renderAdmin(){
+  if(!store.isAdmin()){
+    app.innerHTML = `${demoBanner()}
+      <form class="login" id="login">
+        <h1>כניסת מנהל</h1>
+        <label class="field"><span>סיסמה</span><input type="password" name="pw" required autocomplete="current-password" autofocus></label>
+        <button class="btn primary" type="submit">כניסה</button>
+        <p class="err" id="err"></p>
+        ${store.mode==="demo"?`<p class="hint">במצב הדגמה הסיסמה מוגדרת ב-CONFIG.demoAdminPassword.</p>`:""}
+        <a href="#" class="hint">חזרה לאתר</a>
+      </form>`;
+    $("#login").addEventListener("submit", async e => {
+      e.preventDefault(); const b = $("button", e.target); b.disabled = true;
+      try{ await store.login(e.target.pw.value); await reload(); renderAdmin(); }
+      catch(err){ $("#err").textContent = err.message; b.disabled = false; }
+    });
+    return;
+  }
+  const hiddenCount = state.feedback.filter(f=>f.hidden).length;
+  app.innerHTML = `${demoBanner()}
+    <div class="admin-head">
+      <h1>ניהול המאגר</h1>
+      <div><a class="btn" href="#">לאתר</a><button class="btn" id="logout" type="button">יציאה</button></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="therapists" aria-selected="${state.adminTab==="therapists"}">מטפלים (${state.therapists.length})</button>
+      <button class="tab" role="tab" data-tab="feedback" aria-selected="${state.adminTab==="feedback"}">פידבקים (${state.feedback.length}${hiddenCount?`, ${hiddenCount} מוסתרים`:""})</button>
+      <button class="tab" role="tab" data-tab="backup" aria-selected="${state.adminTab==="backup"}">גיבוי וייבוא</button>
+    </div>
+    <div id="admin-body"></div>`;
+  $("#logout").addEventListener("click", async () => { await store.logout(); await reload(); location.hash = ""; });
+  $$(".tab").forEach(b => b.addEventListener("click", () => { state.adminTab = b.dataset.tab; renderAdmin(); }));
+  ({therapists:adminTherapists, feedback:adminFeedback, backup:adminBackup})[state.adminTab]();
+}
+
+function adminTherapists(){
+  const body = $("#admin-body");
+  body.innerHTML = `
+    <div class="toolbar">
+      <input type="search" id="aq" placeholder="חיפוש ברשימה…" value="${esc(state.adminQ)}">
+      <button class="btn primary" id="add" type="button">+ הוספת מטפל</button>
+    </div>
+    <div class="alist" id="alist"></div>`;
+  const draw = () => {
+    const q = norm(state.adminQ);
+    const list = state.therapists.filter(t => !q || norm([t.name,t.title,t.profession,t.location,t.org,t.phone,...t.tags].join(" ")).includes(q))
+      .sort((a,b)=>a.name.localeCompare(b.name,"he"));
+    $("#alist").innerHTML = list.length ? list.map(t => {
+      const s = statsFor(t.id);
+      return `<div class="arow">
+        <div class="who"><b>${esc(t.name)} ${!digits(t.phone)&&!safeUrl(t.website)?`<span class="badge warn">חסר טלפון</span>`:""}</b>
+        <small>${esc([t.title||t.profession, t.location, t.phone].filter(Boolean).join(" · "))}${s.count?` · ${s.count} פידבקים`:""}</small></div>
+        <div class="btns"><button class="btn small" data-edit="${esc(t.id)}">עריכה</button><button class="btn small danger" data-del="${esc(t.id)}">מחיקה</button></div>
+      </div>`;
+    }).join("") : `<div class="empty">אין מטפלים ברשימה. אפשר להוסיף מטפל או לטעון את הרשימה ההתחלתית בלשונית "גיבוי וייבוא".</div>`;
+  };
+  draw();
+  $("#aq").addEventListener("input", e => { state.adminQ = e.target.value; draw(); });
+  $("#add").addEventListener("click", () => editTherapist(null));
+  $("#alist").addEventListener("click", async e => {
+    const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
+    if(ed) editTherapist(ed.dataset.edit);
+    if(del){
+      const t = state.therapists.find(x=>x.id===del.dataset.del);
+      if(!await ask(`למחוק את ${t.name}? גם כל הפידבקים עליו/ה יימחקו.`, "מחיקה")) return;
+      try{ await store.deleteTherapist(t.id); await reload(); renderAdmin(); toast("נמחק"); }
+      catch(err){ console.error(err); toast("המחיקה נכשלה"); }
+    }
+  });
+}
+
+function editTherapist(id){
+  const t = id ? state.therapists.find(x=>x.id===id) : normT({recommendedAt:new Date().toISOString().slice(0,10)});
+  const dl = (name, vals) => `<datalist id="${name}">${vals.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
+  dlg.innerHTML = `
+    <div class="dlg-head"><h2 id="dlg-title">${id?"עריכת מטפל":"הוספת מטפל"}</h2><button class="x" type="button" aria-label="סגירה" data-close>×</button></div>
+    <form class="dlg-body" id="tform">
+      <div class="form-grid">
+        <label class="field full"><span>שם *</span><input type="text" name="name" required value="${esc(t.name)}"></label>
+        <label class="field"><span>תואר / תיאור קצר</span><input type="text" name="title" value="${esc(t.title)}" placeholder="פסיכולוגית חינוכית מומחית"></label>
+        <label class="field"><span>מקצוע (לסינון)</span><input type="text" name="profession" list="dl-prof" value="${esc(t.profession)}"></label>
+        <label class="field"><span>טלפון</span><input type="tel" name="phone" dir="ltr" value="${esc(t.phone)}" placeholder="050-000-0000"></label>
+        <label class="field"><span>מיקום / יישוב</span><input type="text" name="location" list="dl-loc" value="${esc(t.location)}"></label>
+        <label class="field"><span>מסגרת / ארגון</span><input type="text" name="org" list="dl-org" value="${esc(t.org)}"></label>
+        <label class="field"><span>תאריך המלצה</span><input type="date" name="recommendedAt" value="${esc(t.recommendedAt)}"></label>
+        <div class="field full"><span>קבוצות גיל</span>
+          <div class="checks">${AGES.map(a=>`<label><input type="checkbox" name="ages" value="${a}" ${t.ages.includes(a)?"checked":""}>${a}</label>`).join("")}</div>
+        </div>
+        <label class="field full"><span>תחומי התמחות (מופרדים בפסיק)</span><input type="text" name="tags" value="${esc(t.tags.join(", "))}" placeholder="חרדות, טראומה, הדרכת הורים"></label>
+        <label class="field full"><span>אתר אינטרנט</span><input type="url" name="website" dir="ltr" value="${esc(t.website)}" placeholder="https://"></label>
+        <label class="field full"><span>הערות</span><textarea name="notes">${esc(t.notes)}</textarea></label>
+      </div>
+      <p class="hint">תחומים קיימים: ${esc(uniq(state.therapists.flatMap(x=>x.tags)).join(", ")) || "—"}</p>
+      <div class="form-actions"><button class="btn primary" type="submit">שמירה</button><button class="btn" type="button" data-close>ביטול</button></div>
+      ${dl("dl-prof", uniq(state.therapists.map(x=>x.profession)))}${dl("dl-loc", uniq(state.therapists.map(x=>x.location)))}${dl("dl-org", uniq(state.therapists.map(x=>x.org)))}
+    </form>`;
+  $$("[data-close]", dlg).forEach(b => b.addEventListener("click", () => dlg.close()));
+  $("#tform").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target, b = $("button[type=submit]", f);
+    const data = {
+      id: id || undefined,
+      name: f.name.value.trim(), title: f.title.value.trim(), profession: f.profession.value.trim() || "לא צוין",
+      phone: f.phone.value.trim(), location: f.location.value.trim(), org: f.org.value.trim(),
+      recommendedAt: f.recommendedAt.value, ages: $$("input[name=ages]:checked", f).map(x=>x.value),
+      tags: uniq(splitList(f.tags.value)), website: f.website.value.trim(), notes: f.notes.value.trim(),
+    };
+    if(!data.name){ toast("נא למלא שם"); return; }
+    b.disabled = true;
+    try{ await store.saveTherapist(data); await reload(); dlg.close(); renderAdmin(); toast("נשמר"); }
+    catch(err){ console.error(err); toast("השמירה נכשלה"); b.disabled = false; }
+  });
+  if(!dlg.open) dlg.showModal();
+}
+
+function adminFeedback(){
+  const body = $("#admin-body");
+  const names = Object.fromEntries(state.therapists.map(t=>[t.id,t.name]));
+  body.innerHTML = `
+    <div class="toolbar">
+      <select id="fbf">
+        <option value="all">כל הפידבקים</option><option value="visible">מוצגים</option><option value="hidden">מוסתרים</option>
+      </select>
+    </div>
+    <div class="alist" id="flist"></div>`;
+  $("#fbf").value = state.fbFilter;
+  const draw = () => {
+    const list = state.feedback.filter(f => state.fbFilter==="all" || (state.fbFilter==="hidden") === !!f.hidden).sort((a,b)=>b.createdAt-a.createdAt);
+    $("#flist").innerHTML = list.length ? list.map(f => `
+      <div class="arow fb-admin">
+        <div class="who">
+          <b>${esc(names[f.therapistId] || "מטפל שנמחק")} ${f.hidden?`<span class="badge hidden">מוסתר</span>`:""}</b>
+          <small>${fmtDate(f.createdAt)} ${f.rating?stars(f.rating):""}</small>
+          <p>${esc(f.text)}</p>
+        </div>
+        <div class="btns">
+          <button class="btn small" data-toggle="${esc(f.id)}">${f.hidden?"הצגה":"הסתרה"}</button>
+          <button class="btn small danger" data-delfb="${esc(f.id)}">מחיקה</button>
+        </div>
+      </div>`).join("") : `<div class="empty">אין פידבקים להצגה.</div>`;
+  };
+  draw();
+  $("#fbf").addEventListener("change", e => { state.fbFilter = e.target.value; draw(); });
+  $("#flist").addEventListener("click", async e => {
+    const tg = e.target.closest("[data-toggle]"), dl = e.target.closest("[data-delfb]");
+    try{
+      if(tg){ const f = state.feedback.find(x=>x.id===tg.dataset.toggle); await store.setFeedbackHidden(f.id, !f.hidden); f.hidden = !f.hidden; renderAdmin(); toast(f.hidden?"הוסתר":"מוצג"); }
+      if(dl){ if(!await ask("למחוק את הפידבק לצמיתות?", "מחיקה")) return; await store.deleteFeedback(dl.dataset.delfb); await reloadFeedback(); renderAdmin(); toast("נמחק"); }
+    }catch(err){ console.error(err); toast("הפעולה נכשלה"); }
+  });
+}
+
+function adminBackup(){
+  const body = $("#admin-body");
+  body.innerHTML = `
+    <div class="panel">
+      <h3>ייצוא גיבוי</h3>
+      <p class="hint">הורדת כל המטפלים והפידבקים לקובץ JSON. מומלץ לגבות מדי פעם.</p>
+      <div><button class="btn" id="exp" type="button">הורדת גיבוי</button></div>
+    </div>
+    <div class="panel">
+      <h3>ייבוא רשימת מטפלים</h3>
+      <p class="hint">טעינת קובץ JSON (למשל גיבוי שהורד מכאן). הרשימה הקיימת תוחלף. פידבקים נשמרים ומשויכים לפי מזהה המטפל.</p>
+      <div><input type="file" id="imp" accept="application/json,.json"></div>
+    </div>
+    <div class="panel">
+      <h3>טעינת הרשימה ההתחלתית</h3>
+      <p class="hint">${SEED.length} מטפלים שנאספו מקבוצת הוואטסאפ. מתאים לטעינה ראשונה במסד נתונים ריק. יחליף את הרשימה הקיימת.</p>
+      <div><button class="btn" id="seed" type="button">טעינת הרשימה ההתחלתית</button></div>
+    </div>`;
+  $("#exp").addEventListener("click", () => {
+    const data = {exportedAt:new Date().toISOString(), therapists:state.therapists, feedback:state.feedback};
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:"application/json"}));
+    a.download = `therapists-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  $("#imp").addEventListener("change", async e => {
+    const file = e.target.files[0]; if(!file) return;
+    try{
+      const parsed = JSON.parse(await file.text());
+      const list = Array.isArray(parsed) ? parsed : parsed.therapists;
+      if(!Array.isArray(list) || !list.every(x => x && x.name)) throw new Error("פורמט לא תקין");
+      if(!await ask(`להחליף את הרשימה הקיימת ב-${list.length} מטפלים מהקובץ?`, "החלפה")) { e.target.value=""; return; }
+      await store.replaceTherapists(list); await reload(); renderAdmin(); toast("הרשימה יובאה");
+    }catch(err){ console.error(err); toast("הייבוא נכשל: "+err.message); e.target.value=""; }
+  });
+  $("#seed").addEventListener("click", async () => {
+    if(state.therapists.length && !await ask("הרשימה הקיימת תוחלף, ופידבקים קיימים לא יהיו משויכים יותר למטפלים. להמשיך?", "טעינה")) return;
+    try{ await store.replaceTherapists(SEED); await reload(); state.adminTab = "therapists"; renderAdmin(); toast("הרשימה נטענה"); }
+    catch(err){ console.error(err); toast("הטעינה נכשלה"); }
+  });
+}
+
+boot();
+</script>
+</body>
+</html>
