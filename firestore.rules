@@ -5,7 +5,7 @@ service cloud.firestore {
     // החליפו במייל של משתמש המנהל (אותו מייל כמו adminEmail ב-index.html)
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email == 'ADMIN_EMAIL_HERE';
+        && request.auth.token.email == 'avia737@gmail.com';
     }
 
     // רשימת המטפלים: כולם קוראים, רק המנהל כותב
