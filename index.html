@@ -42,6 +42,8 @@ main{padding-bottom:60px}
 .hero{padding:26px 0 14px}
 .hero h1{margin:0 0 4px;font-size:1.85rem;line-height:1.2}
 .hero p{margin:0;color:var(--muted)}
+.suggest-btn{margin-top:12px;border-color:var(--brand);color:var(--brand)}
+.tab .count{background:var(--accent);color:#fff;border-radius:999px;padding:0 8px;font-size:.8rem;margin-inline-start:4px}
 
 /* filters */
 .filters{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:grid;gap:12px;box-shadow:var(--shadow)}
@@ -163,6 +165,8 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;padding:30px 0 10px
   .chip{padding:5px 12px;min-height:34px}
   .hero{padding:18px 0 10px}
   .dlg-body{padding:14px 16px 20px}
+  .arow{flex-direction:column;align-items:stretch}
+  .arow .btns{justify-content:flex-start}
 }
 </style>
 </head>
@@ -264,6 +268,8 @@ const telLink = p => digits(p) ? "tel:"+digits(p) : "";
 const waLink = p => { let d = digits(p); if(!d) return ""; if(d.startsWith("0")) d = "972"+d.slice(1); return "https://wa.me/"+d; };
 const safeUrl = u => /^https?:\/\//i.test(String(u||"").trim()) ? String(u).trim() : "";
 const splitList = s => String(s||"").split(/[,،;\n]/).map(x=>x.trim()).filter(Boolean);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const normS = t => ({...normT(t), submitterNote: String(t.submitterNote ?? "")});
 function normT(t){
   const o = {id:t.id};
   for(const k of FIELDS) o[k] = Array.isArray(t[k]) ? t[k].map(String) : (k==="ages"||k==="tags" ? [] : String(t[k] ?? ""));
@@ -304,7 +310,7 @@ function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add
    אחסון – מצב הדגמה (דפדפן מקומי)
    ===================================================================== */
 class LocalStore {
-  constructor(){ this.kT = "tdir_therapists_v1"; this.kF = "tdir_feedback_v1"; this.admin = false; }
+  constructor(){ this.kT = "tdir_therapists_v1"; this.kF = "tdir_feedback_v1"; this.kS = "tdir_suggestions_v1"; this.admin = false; }
   get mode(){ return "demo"; }
   async init(){
     if(!LS.get(this.kT)) LS.set(this.kT, SEED.map(s => ({...normT(s), id:uid()})));
@@ -337,6 +343,11 @@ class LocalStore {
   }
   async setFeedbackHidden(id, hidden){ const list = LS.get(this.kF, []); const f = list.find(x=>x.id===id); if(f) f.hidden = hidden; LS.set(this.kF, list); }
   async deleteFeedback(id){ LS.set(this.kF, LS.get(this.kF, []).filter(f=>f.id!==id)); }
+  async suggestions(){ return LS.get(this.kS, []).map(x => ({...normS(x), id:x.id, createdAt:new Date(x.createdAt)})); }
+  async addSuggestion(d){ const list = LS.get(this.kS, []); list.push({...normS(d), id:uid(), createdAt:new Date().toISOString()}); LS.set(this.kS, list); }
+  async updateSuggestion(id, d){ const list = LS.get(this.kS, []); const i = list.findIndex(x=>x.id===id); if(i>=0) list[i] = {...list[i], ...normS(d), id}; LS.set(this.kS, list); }
+  async deleteSuggestion(id){ LS.set(this.kS, LS.get(this.kS, []).filter(x=>x.id!==id)); }
+  async approveSuggestion(id, d){ const t = normT(d); delete t.id; await this.saveTherapist(t); await this.deleteSuggestion(id); }
 }
 
 /* =====================================================================
@@ -395,6 +406,20 @@ class FirebaseStore {
   }
   async setFeedbackHidden(id, hidden){ await this.fs.updateDoc(this.fs.doc(this.db,"feedback",id), {hidden}); }
   async deleteFeedback(id){ await this.fs.deleteDoc(this.fs.doc(this.db,"feedback",id)); }
+  async suggestions(){
+    const s = await this.fs.getDocs(this.col("suggestions"));
+    return s.docs.map(d => { const x = d.data(); return {...normS(x), id:d.id, createdAt: x.createdAt?.toDate ? x.createdAt.toDate() : new Date()}; });
+  }
+  async addSuggestion(d){ const data = normS(d); delete data.id; await this.fs.addDoc(this.col("suggestions"), {...data, createdAt:this.fs.serverTimestamp()}); }
+  async updateSuggestion(id, d){ const data = normS(d); delete data.id; await this.fs.updateDoc(this.fs.doc(this.db,"suggestions",id), data); }
+  async deleteSuggestion(id){ await this.fs.deleteDoc(this.fs.doc(this.db,"suggestions",id)); }
+  async approveSuggestion(id, d){
+    const {writeBatch, doc} = this.fs; const data = normT(d); delete data.id;
+    const b = writeBatch(this.db);
+    b.set(doc(this.col("therapists")), data);
+    b.delete(doc(this.db,"suggestions",id));
+    await b.commit();
+  }
 }
 
 /* =====================================================================
@@ -403,7 +428,7 @@ class FirebaseStore {
 const app = $("#app"), dlg = $("#dlg");
 let store;
 const state = {
-  therapists:[], feedback:[],
+  therapists:[], feedback:[], suggestions:[],
   f:{q:"", profession:"", location:"", tag:"", age:""}, sort:"name",
   adminTab:"therapists", adminQ:"", fbFilter:"all",
 };
@@ -413,6 +438,7 @@ async function boot(){
   $("#site-title").textContent = CONFIG.siteTitle;
   $("#site-sub").textContent = CONFIG.siteSubtitle;
   dlg.addEventListener("click", e => { if(e.target === dlg) dlg.close(); });
+  app.addEventListener("click", e => { if(e.target.closest("[data-suggest]")) openSuggest(); });
   try{
     store = CONFIG.firebase ? new FirebaseStore() : new LocalStore();
     await store.init();
@@ -426,8 +452,9 @@ async function boot(){
   route();
 }
 async function reload(){
-  const [t, f] = await Promise.all([store.therapists(), store.feedback({all:store.isAdmin()})]);
-  state.therapists = t; state.feedback = f;
+  const admin = store.isAdmin();
+  const [t, f, sg] = await Promise.all([store.therapists(), store.feedback({all:admin}), admin ? store.suggestions() : Promise.resolve([])]);
+  state.therapists = t; state.feedback = f; state.suggestions = sg;
 }
 async function reloadFeedback(){ state.feedback = await store.feedback({all:store.isAdmin()}); }
 function route(){ if(dlg.open) dlg.close(); window.scrollTo(0,0); location.hash.startsWith("#admin") ? renderAdmin() : renderPublic(); }
@@ -454,6 +481,7 @@ function renderPublic(){
     <section class="hero">
       <h1>מצאו מטפל/ת מומלצ/ת</h1>
       <p>המלצות שנאספו מהקהילה. אפשר לחפש לפי מקצוע, מיקום, תחום או גיל, ולשתף חוויה באופן אנונימי.</p>
+      <button type="button" class="btn suggest-btn" data-suggest>+ הצעת מטפל/ת חדש/ה</button>
     </section>
     <section class="filters" aria-label="חיפוש וסינון">
       <label class="search"><span class="sr">חיפוש חופשי</span>${ICON.search}<input id="q" type="search" placeholder="חיפוש חופשי: שם, תחום, יישוב…" value="${esc(state.f.q)}" autocomplete="off"></label>
@@ -519,7 +547,7 @@ function renderResults(){
   list.sort(sorters[state.sort]);
   $("#count").textContent = list.length===1 ? "נמצא מטפל אחד" : `נמצאו ${list.length} מטפלים`;
   box.innerHTML = list.length ? list.map(({t,s}) => card(t,s)).join("")
-    : `<div class="empty" style="grid-column:1/-1">לא נמצאו מטפלים שמתאימים לחיפוש. נסו להסיר חלק מהסינונים.</div>`;
+    : `<div class="empty" style="grid-column:1/-1">לא נמצאו מטפלים שמתאימים לחיפוש. נסו להסיר חלק מהסינונים.<br><button type="button" class="linkbtn" data-suggest>מכירים מטפל/ת שלא במאגר? הציעו להוסיף</button></div>`;
 }
 
 function tagsHtml(t){
@@ -633,7 +661,7 @@ function renderAdmin(){
       </form>`;
     $("#login").addEventListener("submit", async e => {
       e.preventDefault(); const b = $("button", e.target); b.disabled = true;
-      try{ await store.login(e.target.pw.value); await reload(); renderAdmin(); }
+      try{ await store.login(e.target.pw.value); await reload(); if(state.suggestions.length) state.adminTab = "pending"; renderAdmin(); }
       catch(err){ $("#err").textContent = err.message; b.disabled = false; }
     });
     return;
@@ -645,6 +673,7 @@ function renderAdmin(){
       <div><a class="btn" href="#">לאתר</a><button class="btn" id="logout" type="button">יציאה</button></div>
     </div>
     <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="pending" aria-selected="${state.adminTab==="pending"}">ממתינים לאישור${state.suggestions.length?` <span class="count">${state.suggestions.length}</span>`:" (0)"}</button>
       <button class="tab" role="tab" data-tab="therapists" aria-selected="${state.adminTab==="therapists"}">מטפלים (${state.therapists.length})</button>
       <button class="tab" role="tab" data-tab="feedback" aria-selected="${state.adminTab==="feedback"}">פידבקים (${state.feedback.length}${hiddenCount?`, ${hiddenCount} מוסתרים`:""})</button>
       <button class="tab" role="tab" data-tab="backup" aria-selected="${state.adminTab==="backup"}">גיבוי וייבוא</button>
@@ -652,7 +681,7 @@ function renderAdmin(){
     <div id="admin-body"></div>`;
   $("#logout").addEventListener("click", async () => { await store.logout(); await reload(); location.hash = ""; });
   $$(".tab").forEach(b => b.addEventListener("click", () => { state.adminTab = b.dataset.tab; renderAdmin(); }));
-  ({therapists:adminTherapists, feedback:adminFeedback, backup:adminBackup})[state.adminTab]();
+  ({pending:adminPending, therapists:adminTherapists, feedback:adminFeedback, backup:adminBackup})[state.adminTab]();
 }
 
 function adminTherapists(){
@@ -691,48 +720,152 @@ function adminTherapists(){
   });
 }
 
-function editTherapist(id){
-  const t = id ? state.therapists.find(x=>x.id===id) : normT({recommendedAt:new Date().toISOString().slice(0,10)});
+/* ---------- טופס מטפל (משותף: ניהול, הצעה מהציבור, בדיקת הצעה) ---------- */
+function openTherapistForm({heading, data, mode="admin", intro="", actions}){
+  const t = normS(data || {});
+  const pub = mode === "public";
   const dl = (name, vals) => `<datalist id="${name}">${vals.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
   dlg.innerHTML = `
-    <div class="dlg-head"><h2 id="dlg-title">${id?"עריכת מטפל":"הוספת מטפל"}</h2><button class="x" type="button" aria-label="סגירה" data-close>×</button></div>
-    <form class="dlg-body" id="tform">
+    <div class="dlg-head"><h2 id="dlg-title">${esc(heading)}</h2><button class="x" type="button" aria-label="סגירה" data-close>×</button></div>
+    <form class="dlg-body" id="tform" novalidate>
+      ${intro}
       <div class="form-grid">
-        <label class="field full"><span>שם *</span><input type="text" name="name" required value="${esc(t.name)}"></label>
-        <label class="field"><span>תואר / תיאור קצר</span><input type="text" name="title" value="${esc(t.title)}" placeholder="פסיכולוגית חינוכית מומחית"></label>
-        <label class="field"><span>מקצוע (לסינון)</span><input type="text" name="profession" list="dl-prof" value="${esc(t.profession)}"></label>
-        <label class="field"><span>טלפון</span><input type="tel" name="phone" dir="ltr" value="${esc(t.phone)}" placeholder="050-000-0000"></label>
-        <label class="field"><span>מיקום / יישוב</span><input type="text" name="location" list="dl-loc" value="${esc(t.location)}"></label>
-        <label class="field"><span>מסגרת / ארגון</span><input type="text" name="org" list="dl-org" value="${esc(t.org)}"></label>
-        <label class="field"><span>תאריך המלצה</span><input type="date" name="recommendedAt" value="${esc(t.recommendedAt)}"></label>
+        <label class="field full"><span>שם המטפל/ת *</span><input type="text" name="name" required maxlength="80" value="${esc(t.name)}"></label>
+        <label class="field"><span>תואר / תיאור קצר</span><input type="text" name="title" maxlength="120" value="${esc(t.title)}" placeholder="פסיכולוגית חינוכית מומחית"></label>
+        <label class="field"><span>מקצוע</span><input type="text" name="profession" maxlength="80" list="dl-prof" value="${esc(t.profession==="לא צוין"?"":t.profession)}" placeholder="בחירה מהרשימה או הקלדה"></label>
+        <label class="field"><span>טלפון${pub?" *":""}</span><input type="tel" name="phone" dir="ltr" maxlength="30" ${pub?"required":""} value="${esc(t.phone)}" placeholder="050-000-0000"></label>
+        <label class="field"><span>מיקום / יישוב</span><input type="text" name="location" maxlength="80" list="dl-loc" value="${esc(t.location)}"></label>
+        <label class="field"><span>מסגרת / ארגון</span><input type="text" name="org" maxlength="80" list="dl-org" value="${esc(t.org)}"></label>
+        ${pub ? "" : `<label class="field"><span>תאריך המלצה</span><input type="date" name="recommendedAt" value="${esc(t.recommendedAt)}"></label>`}
         <div class="field full"><span>קבוצות גיל</span>
           <div class="checks">${AGES.map(a=>`<label><input type="checkbox" name="ages" value="${a}" ${t.ages.includes(a)?"checked":""}>${a}</label>`).join("")}</div>
         </div>
-        <label class="field full"><span>תחומי התמחות (מופרדים בפסיק)</span><input type="text" name="tags" value="${esc(t.tags.join(", "))}" placeholder="חרדות, טראומה, הדרכת הורים"></label>
-        <label class="field full"><span>אתר אינטרנט</span><input type="url" name="website" dir="ltr" value="${esc(t.website)}" placeholder="https://"></label>
-        <label class="field full"><span>הערות</span><textarea name="notes">${esc(t.notes)}</textarea></label>
+        <label class="field full"><span>תחומי התמחות (מופרדים בפסיק)</span><input type="text" name="tags" maxlength="300" value="${esc(t.tags.join(", "))}" placeholder="חרדות, טראומה, הדרכת הורים"></label>
+        <label class="field full"><span>אתר אינטרנט</span><input type="url" name="website" dir="ltr" maxlength="300" value="${esc(t.website)}" placeholder="https://"></label>
+        <label class="field full"><span>${pub?"מה כדאי לדעת על המטפל/ת? (יוצג באתר)":"הערות (מוצג באתר)"}</span><textarea name="notes" maxlength="1000">${esc(t.notes)}</textarea></label>
+        ${pub ? `<label class="field full"><span>הערה למנהל (לא תפורסם)</span><textarea name="submitterNote" maxlength="1000" placeholder="למשל: מאיפה ההמלצה, האם יש מקום פנוי">${esc(t.submitterNote)}</textarea></label>` : ""}
       </div>
-      <p class="hint">תחומים קיימים: ${esc(uniq(state.therapists.flatMap(x=>x.tags)).join(", ")) || "—"}</p>
-      <div class="form-actions"><button class="btn primary" type="submit">שמירה</button><button class="btn" type="button" data-close>ביטול</button></div>
-      ${dl("dl-prof", uniq(state.therapists.map(x=>x.profession)))}${dl("dl-loc", uniq(state.therapists.map(x=>x.location)))}${dl("dl-org", uniq(state.therapists.map(x=>x.org)))}
+      ${pub ? "" : `<p class="hint">תחומים קיימים: ${esc(uniq(state.therapists.flatMap(x=>x.tags)).join(", ")) || "—"}</p>`}
+      <p class="err" id="ferr"></p>
+      <div class="form-actions">
+        ${actions.map((a,i)=>`<button class="btn ${a.kind||""}" type="${i===0?"submit":"button"}" data-act="${i}">${esc(a.label)}</button>`).join("")}
+        <button class="btn" type="button" data-close>ביטול</button>
+      </div>
+      ${dl("dl-prof", uniq(state.therapists.map(x=>x.profession).filter(p=>p!=="לא צוין")))}${dl("dl-loc", uniq(state.therapists.map(x=>x.location)))}${dl("dl-org", uniq(state.therapists.map(x=>x.org)))}
     </form>`;
   $$("[data-close]", dlg).forEach(b => b.addEventListener("click", () => dlg.close()));
-  $("#tform").addEventListener("submit", async e => {
-    e.preventDefault();
-    const f = e.target, b = $("button[type=submit]", f);
-    const data = {
-      id: id || undefined,
-      name: f.name.value.trim(), title: f.title.value.trim(), profession: f.profession.value.trim() || "לא צוין",
-      phone: f.phone.value.trim(), location: f.location.value.trim(), org: f.org.value.trim(),
-      recommendedAt: f.recommendedAt.value, ages: $$("input[name=ages]:checked", f).map(x=>x.value),
-      tags: uniq(splitList(f.tags.value)), website: f.website.value.trim(), notes: f.notes.value.trim(),
-    };
-    if(!data.name){ toast("נא למלא שם"); return; }
-    b.disabled = true;
-    try{ await store.saveTherapist(data); await reload(); dlg.close(); renderAdmin(); toast("נשמר"); }
-    catch(err){ console.error(err); toast("השמירה נכשלה"); b.disabled = false; }
+  const f = $("#tform", dlg);
+  const collect = () => ({
+    name: f.name.value.trim(), title: f.title.value.trim(), profession: f.profession.value.trim() || "לא צוין",
+    phone: f.phone.value.trim(), location: f.location.value.trim(), org: f.org.value.trim(),
+    recommendedAt: f.recommendedAt ? f.recommendedAt.value : t.recommendedAt,
+    ages: $$("input[name=ages]:checked", f).map(x=>x.value),
+    tags: uniq(splitList(f.tags.value)).slice(0,15), website: f.website.value.trim(), notes: f.notes.value.trim(),
+    submitterNote: f.submitterNote ? f.submitterNote.value.trim() : t.submitterNote,
   });
+  const run = async (i) => {
+    const a = actions[i], err = $("#ferr", f); err.textContent = "";
+    if(a.validate !== false){
+      const d = collect();
+      if(d.name.length < 2){ err.textContent = "נא למלא את שם המטפל/ת"; f.name.focus(); return; }
+      if(pub && digits(d.phone).length < 9){ err.textContent = "נא למלא מספר טלפון תקין"; f.phone.focus(); return; }
+      if(d.website && !safeUrl(d.website)){ err.textContent = "כתובת האתר צריכה להתחיל ב-https://"; f.website.focus(); return; }
+    }
+    const btns = $$("[data-act]", f); btns.forEach(b=>b.disabled = true);
+    try{ await a.run(collect()); }
+    catch(e){ console.error(e); err.textContent = e.userMsg || "הפעולה נכשלה. נסו שוב."; btns.forEach(b=>b.disabled = false); }
+  };
+  f.addEventListener("submit", e => { e.preventDefault(); run(0); });
+  $$("[data-act]", f).forEach(b => { if(b.type === "button") b.addEventListener("click", () => run(+b.dataset.act)); });
   if(!dlg.open) dlg.showModal();
+}
+
+function editTherapist(id){
+  const t = id ? state.therapists.find(x=>x.id===id) : {recommendedAt: today()};
+  openTherapistForm({
+    heading: id ? "עריכת מטפל" : "הוספת מטפל", data: t,
+    actions: [{label:"שמירה", kind:"primary", run: async d => {
+      await store.saveTherapist({...d, id: id || undefined}); await reload(); dlg.close(); renderAdmin(); toast("נשמר");
+    }}],
+  });
+}
+
+/* ---------- הצעת מטפל מהציבור ---------- */
+const SUGGEST_COOLDOWN_MIN = 5;
+function openSuggest(){
+  openTherapistForm({
+    heading: "הצעת מטפל/ת למאגר", mode: "public", data: {},
+    intro: `<p class="hint" style="font-size:.95rem">מכירים מטפל/ת מומלצ/ת? מלאו את הפרטים. ההצעה תגיע למנהל המאגר ותופיע באתר רק אחרי אישור.</p>`,
+    actions: [{label:"שליחה לאישור", kind:"primary", run: async d => {
+      const last = LS.get("tdir_sugg_last", 0);
+      if(Date.now() - last < SUGGEST_COOLDOWN_MIN*60e3) throw Object.assign(new Error("cooldown"), {userMsg:`כבר נשלחה מכאן הצעה לפני פחות מ-${SUGGEST_COOLDOWN_MIN} דקות. אפשר לנסות שוב בעוד כמה דקות.`});
+      d.recommendedAt = today();
+      await store.addSuggestion(d);
+      LS.set("tdir_sugg_last", Date.now());
+      dlg.innerHTML = `
+        <div class="dlg-head"><h2 id="dlg-title">תודה!</h2><button class="x" type="button" aria-label="סגירה" data-close>×</button></div>
+        <div class="dlg-body"><p style="margin:0">ההצעה להוסיף את <b>${esc(d.name)}</b> נשלחה למנהל המאגר. היא תופיע באתר אחרי שתאושר.</p>
+        <div class="form-actions"><button class="btn primary" type="button" data-close>סגירה</button></div></div>`;
+      $$("[data-close]", dlg).forEach(b => b.addEventListener("click", () => dlg.close()));
+    }}],
+  });
+}
+
+/* ---------- ניהול: הצעות ממתינות ---------- */
+function findDup(s){
+  const p = digits(s.phone), n = norm(s.name);
+  return state.therapists.find(t => (p.length >= 9 && digits(t.phone) === p) || (n && norm(t.name) === n));
+}
+function adminPending(){
+  const body = $("#admin-body");
+  const list = [...state.suggestions].sort((a,b)=>b.createdAt-a.createdAt);
+  body.innerHTML = list.length ? `
+    <p class="hint" style="margin-bottom:10px">הצעות שהגיעו מהגולשים. מטפל/ת יופיעו באתר רק אחרי אישור. אפשר לערוך את הפרטים לפני האישור.</p>
+    <div class="alist">${list.map(s => { const dup = findDup(s); return `
+      <div class="arow">
+        <div class="who">
+          <b>${esc(s.name)} ${dup?`<span class="badge warn">ייתכן שכבר קיים/ת: ${esc(dup.name)}</span>`:""}</b>
+          <small>${esc([s.title || (s.profession!=="לא צוין"?s.profession:""), s.location, s.phone].filter(Boolean).join(" · "))} · נשלח ב-${fmtDate(s.createdAt)}</small>
+          ${s.submitterNote?`<p class="hint" style="margin-top:4px">הערת השולח: ${esc(s.submitterNote)}</p>`:""}
+        </div>
+        <div class="btns">
+          <button class="btn small primary" data-review="${esc(s.id)}">בדיקה ואישור</button>
+          <button class="btn small danger" data-reject="${esc(s.id)}">דחייה</button>
+        </div>
+      </div>`; }).join("")}</div>`
+    : `<div class="empty">אין הצעות שממתינות לאישור.</div>`;
+  body.addEventListener("click", async e => {
+    const rv = e.target.closest("[data-review]"), rj = e.target.closest("[data-reject]");
+    if(rv) reviewSuggestion(rv.dataset.review);
+    if(rj){
+      const s = state.suggestions.find(x=>x.id===rj.dataset.reject);
+      if(!await ask(`לדחות את ההצעה להוסיף את ${s.name}? ההצעה תימחק.`, "דחייה")) return;
+      try{ await store.deleteSuggestion(s.id); await reload(); renderAdmin(); toast("ההצעה נדחתה"); }
+      catch(err){ console.error(err); toast("הפעולה נכשלה"); }
+    }
+  });
+}
+function reviewSuggestion(id){
+  const s = state.suggestions.find(x=>x.id===id); if(!s) return;
+  const dup = findDup(s);
+  openTherapistForm({
+    heading: "בדיקת הצעה", data: s,
+    intro: `<p class="hint">נשלח ב-${fmtDate(s.createdAt)}. אפשר לתקן את הפרטים ואז לאשר.</p>
+      ${dup?`<p class="banner" style="margin:0">ייתכן שהמטפל/ת כבר במאגר: <b>${esc(dup.name)}</b>${dup.phone?` (${esc(dup.phone)})`:""}</p>`:""}
+      ${s.submitterNote?`<div class="info"><span class="hint">הערת השולח (לא תפורסם):</span><div class="notes">${esc(s.submitterNote)}</div></div>`:""}`,
+    actions: [
+      {label:"אישור ופרסום", kind:"primary", run: async d => {
+        await store.approveSuggestion(id, d); await reload(); dlg.close(); renderAdmin(); toast("אושר ופורסם באתר");
+      }},
+      {label:"שמירה בלי לאשר", run: async d => {
+        await store.updateSuggestion(id, d); await reload(); dlg.close(); renderAdmin(); toast("השינויים נשמרו");
+      }},
+      {label:"דחייה", kind:"danger", validate:false, run: async () => {
+        if(!await ask(`לדחות את ההצעה להוסיף את ${s.name}?`, "דחייה")){ $$("[data-act]", dlg).forEach(b=>b.disabled=false); return; }
+        await store.deleteSuggestion(id); await reload(); dlg.close(); renderAdmin(); toast("ההצעה נדחתה");
+      }},
+    ],
+  });
 }
 
 function adminFeedback(){
@@ -791,10 +924,10 @@ function adminBackup(){
       <div><button class="btn" id="seed" type="button">טעינת הרשימה ההתחלתית</button></div>
     </div>`;
   $("#exp").addEventListener("click", () => {
-    const data = {exportedAt:new Date().toISOString(), therapists:state.therapists, feedback:state.feedback};
+    const data = {exportedAt:new Date().toISOString(), therapists:state.therapists, feedback:state.feedback, suggestions:state.suggestions};
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:"application/json"}));
-    a.download = `therapists-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.download = `therapists-backup-${today()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
   });
   $("#imp").addEventListener("change", async e => {
